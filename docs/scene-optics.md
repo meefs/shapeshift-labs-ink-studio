@@ -138,6 +138,12 @@ WebGL retains the order between frames of the same world. Set `frame.resetTransp
 direction start a fresh order. In the coverage-aware glass pass, nearby translucent splats stay
 together at the pane boundary. Stabilized WebGL instances use the renderer's expanded geometry path.
 
+For 512 or more rows, the WebGL renderer sorts the full projected Float32 depths in three stable
+radix passes before applying the same history rules. Equal depths keep their input order. The sorter
+reuses its histogram and key storage. Above 65,536 rows, stable ordering widens the key storage
+from two to four bytes per slot for the intermediate row indices. Small lists and inputs containing
+NaN use the comparison sort.
+
 For Node image sequences, create `K.stableTransparency.history()` and pass it as `transparencyHistory`
 to successive `render()` calls. Call `history.reset()` at a cut. Individual images without history use
 the baked splat indices to resolve nearby layers deterministically. The CPU's surface order also

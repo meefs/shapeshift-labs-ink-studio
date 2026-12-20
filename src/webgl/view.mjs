@@ -90,9 +90,54 @@ function depthBounds(row, view) {
     mid + Math.max(x*sortLo[0],x*sortHi[0]) + Math.max(y*sortLo[1],y*sortHi[1]) + Math.max(z*sortLo[2],z*sortHi[2]) + slack];
 }
 
+// Flip the sign bit for non-negative depths and invert negative depths.
+// The comparison sort treats +0 and -0 as ties. Keep their source order.
+function depthKey(bits) {
+  if (bits === -0x80000000) return 0x80000000;
+  return bits ^ ((bits >> 31) | 0x80000000);
+}
+
+function prefix(counts, start, end) {
+  let offset = 0;
+  for (let i = start; i < end; i++) {
+    const size = counts[i];
+    counts[i] = offset;
+    offset += size;
+  }
+  return offset;
+}
+
+// Stable transparency needs the full Float32 depth before the history
+// pass arbitrates close neighbours. Count all three radix digits at once
+// in the ordinary sorter's histogram. Every scatter keeps equal keys stable.
+function exactOrder(depth, words, order, scratch, counts) {
+  const n = order.length;
+  counts.fill(0, 0, 5120);
+  for (let i = 0; i < n; i++) {
+    if (Number.isNaN(depth[i])) return false;
+    const key = depthKey(words[i]);
+    counts[key & 2047]++;
+    counts[2048 + ((key >>> 11) & 2047)]++;
+    counts[4096 + (key >>> 22)]++;
+  }
+  prefix(counts, 0, 2048);
+  prefix(counts, 2048, 4096);
+  prefix(counts, 4096, 5120);
+  for (let i = 0; i < n; i++) order[counts[depthKey(words[i]) & 2047]++] = i;
+  for (let i = 0; i < n; i++) {
+    const id = order[i];
+    scratch[counts[2048 + ((depthKey(words[id]) >>> 11) & 2047)]++] = id;
+  }
+  for (let i = 0; i < n; i++) {
+    const id = scratch[i];
+    order[counts[4096 + (depthKey(words[id]) >>> 22)]++] = id;
+  }
+  return true;
+}
+
 export function createDepthSorter() {
   const counts = new Uint32Array(65536);
-  let depth, keys, order;
+  let depth, words, keys, order;
   return function sort(world, view, time, instances, placements, stabilize, rainClocks = [time,time], rainWind = [0,0], eye, rasterRows) {
     const { count, data } = world;
     const stride = instances ? 2 : 1;
@@ -100,7 +145,14 @@ export function createDepthSorter() {
     if (!depth || depth.length < total) {
       const capacity = Math.max(total, Math.ceil((depth?.length ?? 0) * 1.25));
       depth = new Float32Array(capacity);
-      keys = new Uint16Array(capacity);
+      words = new Int32Array(depth.buffer);
+      keys = undefined;
+    }
+    // Quantized keys and radix scratch never overlap. A row index fits
+    // in the usual two bytes through row 65535.
+    const wide = stabilize && count > 65536;
+    if (!keys || (wide && keys.BYTES_PER_ELEMENT < 4)) {
+      keys = wide ? new Uint32Array(depth.length) : new Uint16Array(depth.length);
     }
     if (!order || order.length < total * stride) order = new Int32Array(depth.length * stride);
     const m2 = view[2], m6 = view[6], m10 = view[10], m14 = view[14];
@@ -171,6 +223,10 @@ export function createDepthSorter() {
     for (const i of world.back ?? []) if (i < count) depth[i] = min;
     if (stabilize) {
       const sorted = order.subarray(0, count);
+      // Tiny lists cost less to compare than to clear the digit tables.
+      if (count >= 512) {
+        if (exactOrder(depth, words, sorted, keys, counts)) return stabilize(sorted, depth);
+      }
       for (let i = 0; i < count; i++) sorted[i] = i;
       sorted.sort((a, b) => depth[a] - depth[b]);
       return stabilize(sorted, depth);
@@ -183,12 +239,7 @@ export function createDepthSorter() {
       if (rasterRows && rasterRows[i * 16 + 3] <= 0) continue;
       counts[keys[i] = (depth[i] - min) * scale | 0]++;
     }
-    let next = 0;
-    for (let bucket = 0; bucket < counts.length; bucket++) {
-      const size = counts[bucket];
-      counts[bucket] = next;
-      next += size;
-    }
+    const next = prefix(counts, 0, counts.length);
     if (!instances) {
       for (let i = 0; i < count; i++) {
         if (rasterRows && rasterRows[i * 16 + 3] <= 0) continue;

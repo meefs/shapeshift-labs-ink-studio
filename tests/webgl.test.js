@@ -132,3 +132,50 @@ test('zero-opacity splats do not change the depth buckets or draw order', async 
   data[3] = data[35] = 0;
   assert.equal(sort(world, view, 0, undefined, undefined, undefined, undefined, undefined, undefined, data).length, 0);
 });
+
+test('stable WebGL ordering keeps every Float32 depth and source tie across workspace reuse', async () => {
+  const { createDepthSorter } = await import('../src/webgl/view.mjs');
+  const sort = createDepthSorter();
+  const view = new Float32Array(16);
+  view[0] = view[5] = view[10] = view[15] = 1;
+  view[14] = -0;
+  // Include both signed zeros, neighbouring floats, subnormals, repeated
+  // depths, and overflow. The comparison path also handles NaN input.
+  const values = [0, -0, -2, -2, 1, 1 + 2 ** -23, 2 ** -149, -(2 ** -149),
+    -(1 + 2 ** -23), -1, 1e28, -1e28, Infinity, -Infinity];
+  const expected = (n, depths) =>
+    Int32Array.from({ length: n }, (_, i) => i).sort((a, b) => depths[a] - depths[b]);
+  for (const count of [511, 512, 513, 65536, 65537, 65539, 1100, 0, 900]) {
+    const data = new Float32Array(count * 16);
+    for (let i = 0; i < count; i++) {
+      const j = 16 * i;
+      data[j] = data[j + 1] = -0;
+      data[j + 2] = i % 5 ? values[(i * 3) % values.length] : Math.sin(i);
+      data[j + 3] = .7;
+    }
+    const world = { count, data };
+    let checks = 0;
+    function check(ids, depths) {
+      assert.deepEqual(ids, expected(count, depths));
+      checks++;
+      return ids;
+    }
+    // A quantized sort may have reserved a narrower buffer first.
+    sort(world, view, 0);
+    sort(world, view, 0, null, null, check);
+    if (count) data[2] = NaN;
+    sort(world, view, 0, null, null, check);
+    assert.equal(checks, 2);
+    // The normal quantized path reuses the same histogram.
+    for (let i = 0; i < count; i++) data[i * 16 + 2] = (i * 37) % 29;
+    assert.deepEqual(sort(world, view, 0), createDepthSorter()(world, view, 0));
+    world.back = [2, 17];
+    world.moving = [3, 18];
+    data[3 * 16 + 11] = data[18 * 16 + 11] = 5;
+    data[3 * 16 + 13] = data[18 * 16 + 13] = 1;
+    sort(world, view, 1.5, null, null, check);
+    world.gaussianSort = 'cameraDistance';
+    sort(world, view, 2, null, null, check, undefined, undefined, [3, 1, 9]);
+    assert.equal(checks, 4);
+  }
+});
