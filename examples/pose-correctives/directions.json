@@ -1,0 +1,17 @@
+{
+  "scene": "./switchyard-signaler.js",
+  "name": "Switchyard Signaler",
+  "size": 144,
+  "time": 0.75,
+  "target": [0.15, 1.2, 0],
+  "zoom": 0.81,
+  "focus": [
+    { "name": "Visor", "object": "visor" },
+    { "name": "Headset", "object": "headset" },
+    { "name": "Helmet", "object": "helmet" }
+  ],
+  "motion": {
+    "angle": [16, 9],
+    "times": [0, 0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.96, 1.08, 1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.92, 2.04, 2.16, 2.28]
+  }
+}

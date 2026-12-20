@@ -28,6 +28,8 @@ Browser hosts receive `ArtPasses` in the toolkit bundle, including the channel n
 
 For motion channels, request `captureMotion: true` on the prior frame and pass its `motionReference` as `motionFrom` when rendering the next frame. The two frames must use the same art dimensions and preserve their splat slots. The emission variant also tracks translucent sources.
 
+The [direction review](direction-review.md) puts these passes next to 52 native views, detail crops and a motion sequence. Use it to check a moving attachment or the outline of a thin part.
+
 ## Part motion and previous depth
 
 Request `['part-motion']` or individual channels in the headless renderer. Part motion carries a visible point through the owning splat's prior pose and camera, including rotation of rig parts. It checks the prior pixel's part and surface depth before accepting that correspondence.
