@@ -676,7 +676,7 @@ function createBackend(gl, toolkit, { specialize, reuseOrder, simpleOnly }) {
           updatesSince: toolkit.SpriteSurface?.updatesSince ?? toolkit.KIT?.ecology?.atlasUpdates, cutaway: cutawayAPI?.glsl,
           projectionPlan: toolkit.SpriteSurface?.projectionPlan, spriteLOD:spriteLOD?.glsl,
           samplingPlan: toolkit.SpriteSurface?.samplingPlan, samplingGLSL: toolkit.SpriteSurface?.samplingGLSL,print:engravingAPI?.print?.glsl };
-        buffer.ensureDepth();
+        buffer.ensureDepth(options.surfaceFrame?.retainedPaint);
         gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
         gl.clearBufferfv(gl.DEPTH,0,[1]);gl.disable(gl.BLEND);
         if (weightsOnly) gl.colorMask(false,false,false,false);
@@ -1739,7 +1739,7 @@ function createBackend(gl, toolkit, { specialize, reuseOrder, simpleOnly }) {
       const surfaceFrame={depthProxy,meshCodes:spriteMask?.meshCodes,lighting:emitterFrame,environment:env,view:camera.view,projection:camera.projection,range:[...camera.depthRange,fog.start??1,fog.max??0],
         pbr,pbrUniforms,bindPbr:pbr ? pbrTable.bind : undefined,
         fog:rgb(world.pal[fog.c??0]??0),arrivalPlane:plane,clip,section,paletteSampling:frame.paletteSampling,
-        surfaceNormals:frame.surfaceNormals,semanticMipmaps:frame.semanticMipmaps,
+        surfaceNormals:frame.surfaceNormals,semanticMipmaps:frame.semanticMipmaps,retainedPaint:!!decals?.length,
         scanFrame:toolkit.KIT?.sceneMeshes?.scanFrame(frame.scanDaylight,frame.scanAppearance),simulationLayers,anchors:marks,engraving,eye:camera.eye,back,ortho:camera.ortho,
         sceneryBlockTextures:frame.sceneryBlockTextures,
         sceneryDeliveryFrame:reflectionCapture || plane!==zero ? undefined : frame.sceneryDeliveryFrame,
