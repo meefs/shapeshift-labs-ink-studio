@@ -158,7 +158,10 @@ test('browser workers run shared modules at independent rates and leave animatio
       if (req.url === '/kit.mjs') { res.end(bundle); return; }
       if (req.url === '/plugin.mjs') { res.end(plugin); return; }
       const name = path.join(root, req.url);
-      if ((req.url === '/webgl.mjs' || name.startsWith(root + '/src/')) && fs.existsSync(name) && fs.statSync(name).isFile()) {
+      // webgl.mjs also re-exports the GPU graph and show controls. The
+      // module graph must load before the page can report its first tick.
+      const entry = ['/webgl.mjs', '/webgpu.mjs', '/show-control.mjs'].includes(req.url);
+      if ((entry || name.startsWith(path.join(root, 'src') + path.sep)) && fs.existsSync(name) && fs.statSync(name).isFile()) {
         res.end(fs.readFileSync(name));
         return;
       }
