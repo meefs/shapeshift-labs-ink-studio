@@ -126,6 +126,7 @@ All checked-in guides, indexed by title and section headings.
 - [Dialogue repair and intelligibility](../dialogue-repair.md)
 - [Differential growth](../differential-growth.md)
 - [Direction-aware drawing](../direction-drawing.md)
+- [Review a model from 52 directions](../direction-review.md)
 - [Directional sound emitters](../directional-audio.md)
 - [Generate directional sound captions from playback](../directional-captions.md)
 - [Compile cells and tagged boundary faces](../discretization.md)

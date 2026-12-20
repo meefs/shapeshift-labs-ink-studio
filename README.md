@@ -29,6 +29,7 @@ The package includes geometry, materials, lighting, animation, character control
 - [Material pickup and transfer](docs/material-response.md#pick-up-and-transfer-material)
 - [Editable starter recipes](examples/starter-recipes/README.md)
 - [Rendering and command reference](#rendering-and-command-reference)
+- [Review 52 directions, moving parts and close-ups](docs/direction-review.md)
 - [Searchable public reference](docs/reference/index.md)
 - [View-dependent surface materials](#view-dependent-surface-materials)
 - [Projected and procedural effects](#projected-and-procedural-effects)

@@ -315,6 +315,7 @@ ink-studio <command> <diorama id | lab/file.js> [options]
   shot match-cut <plan.json> [--out directory]      rank and play shape matches across shot handles
   shot silhouette-repair <plan.json> [--out dir]   find merged characters and test small camera offsets
   shot light-approve <plan.json> [--out dir]         fit one light rig across native art grids
+  shot directions <plan.json> [--out dir] [--report-only]   inspect 52 views, detail and motion
   shot light-paint <scene> --shot-lighting rig.json --out targets.html [--t seconds] [--w W --h H]
   shot light-fit <scene> --shot-lighting rig.json --targets targets.json --out folder [--evaluations N] [--interactive]
   render <scene.json> --asset-pack <pack-or-bundle.json> [--environment-preset pack/preset]   install and select a reusable look
