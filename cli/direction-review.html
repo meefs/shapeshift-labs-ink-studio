@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ink Studio · Direction review</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f4f0e6;--ink:#232d2c;--soft:#526561;--accent:#13574e;--line:#cfc9b9;--red:#963e29;--stage:#252f32}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1320px;margin:auto;padding:22px clamp(16px,3vw,40px) 40px}
+.row,header,nav,.actions,footer,.bar,.transport,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,footer,.bar,.legend{justify-content:space-between}
+header{border-bottom:3px double #aca995;padding-bottom:13px}
+.kicker,small,h2{font-size:11px;font-weight:700;letter-spacing:1.7px;text-transform:uppercase;color:var(--accent)}
+.kicker{display:flex;gap:9px;align-items:center}
+svg{width:20px;height:24px;fill:var(--accent)}
+h1{margin:3px 0 0;font:normal clamp(28px,3.1vw,40px)/1.12 Georgia,serif;letter-spacing:-.7px}
+h2{margin:0}
+#summary{font-weight:600}
+#origin,#hint,p,footer,.caption{font-size:13px;color:var(--soft)}
+.caption{padding:7px 0;min-height:32px}
+#origin,.caption,#counter,.thumb,output{font-variant-numeric:tabular-nums}
+button,select{border:1px solid var(--line);background:#fffaf1;border-radius:6px;font:inherit;font-size:14px;font-weight:550;color:var(--ink);padding:7px 12px;min-height:36px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent);color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #df8b27;outline-offset:2px}
+button[aria-pressed=true],button.primary{color:white;background:var(--accent);border-color:var(--accent)}
+button.primary:hover,button[aria-pressed=true]:hover{background:#103d34}
+button[disabled],select[disabled]{opacity:.47;cursor:default}
+[hidden]{display:none!important}
+.bar{padding:13px 0;gap:10px}
+label{font-size:13px;color:var(--soft)}
+label select{margin-left:4px}
+.panels{display:grid;grid-template-columns:1.22fr 1fr;gap:14px}
+figure{margin:0;min-width:0}
+figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 7px;min-height:41px}
+figcaption button,figcaption select{font-size:13px;min-height:32px;padding:4px 8px}
+.stage,.thumb{background:var(--stage)}
+.stage{position:relative;overflow:hidden;height:clamp(300px,43vh,530px);border-radius:7px;display:flex;justify-content:center}
+main[data-back=paper]{--stage:#e8d8bd}
+main[data-back=grid] .stage,main[data-back=grid] .thumb{background:repeating-conic-gradient(#c2beb0 0 25%,#dad6c8 0 50%) 50%/20px 20px}
+canvas,.thumb img{image-rendering:pixelated}
+canvas{display:block;object-fit:contain;width:100%;height:100%}
+#full{cursor:crosshair}
+.stage span{position:absolute;left:9px;bottom:9px;border:1px solid #ffffff30;color:#fffefa;background:#152124e0;font-size:12px;padding:4px 9px;border-radius:4px}
+#cursor{position:absolute;width:20px;height:20px;border:1px solid white;box-shadow:0 0 0 1px #182021;transform:translate(-50%,-50%);pointer-events:none}
+.transport{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;flex-wrap:nowrap}
+#scrub{flex:1;min-width:50px;accent-color:var(--accent)}
+#counter{font-size:14px;font-weight:600;white-space:nowrap}
+#flag[aria-pressed=true],.warning{color:var(--red)}
+#flag[aria-pressed=true]{background:#f5d9bd;border-color:#d58245}
+.legend{padding:16px 0 9px}
+#memo{width:100%;font:inherit;color:var(--ink);background:#fffaf1;padding:9px 12px;margin-top:10px;border:1px solid var(--line);border-radius:6px}
+#strip{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:5px}
+.thumb{display:block;width:100%;position:relative;padding:0;border:2px solid transparent;min-height:0;aspect-ratio:1;overflow:hidden;border-radius:4px}
+.thumb:hover{border-color:#d89c59}
+.thumb[aria-current=true]{outline:2px solid #137661;outline-offset:0;border-color:#cfffea}
+.thumb img{width:100%;height:100%;display:block;object-fit:contain}
+.thumb span{position:absolute;left:1px;bottom:1px;padding:0 4px;background:#172c2ddb;color:white;border-radius:3px;font:11px/1.55 ui-monospace,monospace}
+.thumb[data-flag=true]:after{content:"";position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;border:1px solid #682613;background:#ff985d}
+footer{margin:17px 0 0;border-top:1px solid var(--line);padding-top:12px;gap:12px}
+footer div{max-width:88ch}#evidence{margin:6px 0 0}
+@media (max-width:870px){#strip{grid-template-columns:repeat(8,1fr)}.panels{grid-template-columns:1fr 1fr}.stage{height:34vw}.transport{flex-wrap:wrap}#scrub{min-width:110px}}
+@media (max-width:630px){main{padding:13px}.panels{grid-template-columns:1fr}.stage{height:78vw}figure+figure .stage{height:56vw}#strip{grid-template-columns:repeat(5,1fr)}button,select{padding:6px 9px}header{align-items:flex-start;flex-direction:column}.transport{gap:6px}#scrub{min-width:56px}#flag{margin-left:auto}nav{gap:6px}.caption{min-height:0}#origin{margin-top:4px}}
+</style>
+</head>
+<body>
+<main data-back="ink">
+  <header>
+    <div>
+      <div class="kicker"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M10 0C9 5 1 10 1 15a9 9 0 0 0 18 0C19 10 11 5 10 0zM3 15q7-8 14 0-7 8-14 0" fill-rule="evenodd"/><circle cx="10" cy="15" r="2.8"/></svg>Ink Studio &nbsp; / &nbsp; Direction review</div>
+      <h1 id="name"></h1>
+    </div>
+    <div><div id="summary"></div><div id="origin"></div></div>
+  </header>
+  <div class="bar">
+    <nav aria-label="Review sequence">
+      <button id="still" aria-pressed="true">Directions</button>
+      <button id="clip" aria-pressed="false">Motion</button>
+      <button id="flagged" aria-pressed="false">Flagged</button>
+    </nav>
+    <div class="actions">
+      <label>Pass <select id="channel"></select></label>
+      <label>Backdrop <select id="back"><option value="ink">Ink</option><option value="paper">Paper</option><option value="grid">Checked</option></select></label>
+    </div>
+  </div>
+  <div class="panels">
+    <figure>
+      <figcaption><h2 id="angle">Direction</h2><button id="pin" aria-pressed="false">Pin for comparison</button></figcaption>
+      <div class="stage"><canvas id="full" aria-label="Selected frame. Click to move the detail view."></canvas><i id="cursor" hidden></i><span id="tag"></span></div>
+      <div class="caption" id="info"></div>
+    </figure>
+    <figure>
+      <figcaption><h2 id="detail">Detail</h2><div class="row"><select id="focus" aria-label="Detail to follow"><option value="">Free point</option></select>
+        <select id="zoom" aria-label="Detail magnification"><option value="2">2×</option><option value="3" selected>3×</option><option value="5">5×</option><option value="8">8×</option></select></div></figcaption>
+      <div class="stage"><canvas id="crop" aria-label="Detail or pinned reference"></canvas><span id="detailTag"></span></div>
+      <div class="caption" id="hint"></div>
+    </figure>
+  </div>
+  <div class="transport">
+    <button id="prev" aria-label="Previous frame">←</button>
+    <button id="play" class="primary">Play</button>
+    <button id="next" aria-label="Next frame">→</button>
+    <input id="scrub" type="range" min="1" value="1" aria-label="Frame">
+    <output id="counter" for="scrub"></output>
+    <button id="flag" aria-pressed="false">Flag view</button>
+  </div>
+  <input id="memo" maxlength="1000" hidden placeholder="What needs a second look?" aria-label="Note on this flagged view">
+  <div class="legend"><h2 id="heading">All directions</h2><span id="issues" class="warning" role="status"></span></div>
+  <div id="strip"></div>
+  <footer>
+    <div><div id="keys">Use ← and → to step, Space to play or pause, F to flag a frame.</div><p id="evidence"></p></div>
+    <button id="save">Save review notes</button>
+  </footer>
+</main>
+<script id="data" type="application/json">/*DIRECTION_DATA*/</script>
+<script>
+'use strict';
+const by = id => document.getElementById(id);
+const { report, images } = JSON.parse(by('data').textContent);
+const { name: title, frames, size, evidence } = report;
+const indices = frames.map((_, i) => i);
+const notes = new Map(), cache = new Map();
+const names = { colour:'Colour', coverage:'Coverage', depth:'Depth', normal:'Normals', parts:'Parts', emission:'Emission', motion:'Motion vectors' };
+const explain = {
+  colour:'Click the picture to inspect a point. Pin a view to compare it with another.',
+  coverage:'White marks the subject. Switch backdrops to check thin edges.',
+  depth:'Near surfaces are pale. Each frame uses its own depth range.',
+  normal:'Red, green and blue encode the X, Y and Z components of the normal.',
+  parts:'Each visible owner has a stable colour. Unassigned pixels are clear.',
+  emission:'Only visible emitted light contributes to this pass.',
+  motion:'Red tracks horizontal movement and green tracks downward movement. Unmatched pixels are clear.'
+};
+let filter = 'still', order = [], index = report.first, playing = false, timer, reference, revision = 0;
+let point = { x:size/2, y:size/2 };
+const angle = i => frames[i].angle.map(v => (+v.toFixed(1)) + '°').join(' / ');
+const label = i => i < 52 ? 'View ' + (i+1) : 'Pose ' + (i-51);
+const flagged = i => notes.has(i) || frames[i].issues.length > 0;
+const text = (id, value) => by(id).textContent = value;
+const pressed = (id, v) => by(id).setAttribute('aria-pressed', String(v));
+text('name', title);
+document.title = title + ' · Ink Studio';
+text('summary', '52 directions' + (frames.length>52?'  /  '+(frames.length-52)+' poses':'') + '  /  ' + size + ' px');
+text('origin', [report.source, evidence ? 'Coverage report attached' : 'Visual review'].filter(Boolean).join(' · '));
+text('evidence', evidence ? 'Contribution counts come from the supplied report. Check the source files and mesh separately.' :
+  'These cameras show the installed artwork. No paint contribution report was supplied.');
+by('clip').hidden = frames.length===52;
+for (const k of report.channels) by('channel').add(new Option(names[k],k));
+for (const k of report.focus) by('focus').add(new Option(k,k));
+if (frames[index].focus.length) by('focus').value = frames[index].focus[0].name;
+for (const id of ['full','crop']) by(id).width = by(id).height = size;
+function get(i, pass) {
+  const key = i + '/' + pass;
+  if (!cache.has(key)) {
+    const image = new Image();
+    image.src = images[i][pass];
+    cache.set(key, image.decode().then(() => image));
+  }
+  return cache.get(key);
+}
+function draw(id, image, at, zoom) {
+  const ctx = by(id).getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0,0,size,size);
+  if (!image) return;
+  if (!at) ctx.drawImage(image,0,0);
+  else ctx.drawImage(image,Math.round(size/2-at.x*zoom),Math.round(size/2-at.y*zoom),size*zoom,size*zoom);
+}
+function crosshair(at, zoom) {
+  const c = by('full'), mark = by('cursor');
+  mark.hidden = !at;
+  if (!at) return;
+  const side = Math.min(c.clientWidth,c.clientHeight);
+  mark.style.width = mark.style.height = side/zoom+'px';
+  mark.style.left = (c.clientWidth/2 + (at.x/size-.5)*side)+'px';
+  mark.style.top = (c.clientHeight/2 + (at.y/size-.5)*side)+'px';
+}
+async function show() {
+  const ticket = ++revision, row = frames[index], where = order.indexOf(index);
+  const motion = row.motion !== undefined;
+  const saved = reference, focus = by('focus').value, zoom = +by('zoom').value;
+  const at = focus ? row.focus.find(f=>f.name===focus) : point;
+  for (const option of by('channel').options)
+    option.disabled = !images[index][option.value] && !(option.value==='motion' && motion);
+  if (by('channel').selectedOptions[0]?.disabled) by('channel').value = 'colour';
+  const pass = by('channel').value;
+  text('angle', (motion ? row.time.toFixed(2)+' s · ' : '') + 'Az / El · ' + angle(index));
+  text('tag', label(index)+' · '+names[pass]);
+  text('detail', saved ? 'Reference' : 'Detail');
+  text('detailTag', saved ? label(saved.index)+' · '+angle(saved.index)+' · '+names[saved.pass] :
+    !at ? focus+' out of view' : (focus || 'Free point')+' · '+zoom+'×');
+  text('hint', saved?'Unpin to follow a detail again.':explain[pass]);
+  text('pin', saved?'Unpin':'Pin for comparison');
+  pressed('pin', !!saved);
+  by('zoom').hidden = by('focus').hidden = !!saved;
+  const info = [row.bounds ? row.bounds.count.toLocaleString()+' visible pixels' : 'Empty frame'];
+  if (row.accepted != null) info.push(row.accepted.toLocaleString()+' samples');
+  if (Number.isFinite(row.registration)) info.push((row.registration*100).toFixed(1)+'% registration');
+  if (pass==='motion' && !motion) info.push('No clip');
+  if (pass==='motion' && row.motion===0) info.push('Initial pose, no previous frame');
+  text('info', info.join(' · '));
+  by('info').title = row.parts?.map((n,i)=>evidence.parts[i]+' · '+n).join('\n') || '';
+  text('issues', [...report.issues,...row.issues].join(' · '));
+  text('counter', (where+1)+' / '+order.length);
+  by('scrub').value = where+1;
+  text('flag', notes.has(index)?'Unflag':'Flag view');
+  pressed('flag',notes.has(index));
+  by('memo').hidden = !notes.has(index);
+  if (by('memo').value!==(notes.get(index)??'')) by('memo').value = notes.get(index)??'';
+  for (const b of by('strip').children) {
+    b.setAttribute('aria-current',String(+b.dataset.index===index));
+    b.dataset.flag = flagged(+b.dataset.index);
+  }
+  const count = indices.filter(flagged).length;
+  by('flagged').disabled = !count;
+  text('flagged','Flagged · '+count);
+  const picture = images[index][pass] ? await get(index,pass) : null;
+  const other = saved ? await get(saved.index,saved.pass) : at ? picture : null;
+  if (ticket!==revision) return;
+  draw('full',picture);
+  draw('crop',other,saved?null:at,zoom);
+  crosshair(saved||!picture?null:at,zoom);
+}
+function stop() {
+  clearTimeout(timer);
+  playing = false;
+  text('play','Play');
+}
+function seek(i) {
+  stop(); index = i;
+  show();
+}
+function filterBy(mode) {
+  stop();
+  filter = mode;
+  order = indices.filter(i=>mode==='still'?i<52:mode==='clip'?i>=52:flagged(i));
+  if (!order.length) return filterBy('still');
+  for (const id of ['still','clip','flagged']) pressed(id,mode===id);
+  if (!order.includes(index)) index = mode==='still'?report.first:order[0];
+  by('play').disabled = by('prev').disabled = by('next').disabled = order.length<2;
+  by('scrub').max = order.length;
+  text('heading', mode==='still'?'All directions':mode==='clip'?'Motion sequence':'Views to check');
+  by('strip').replaceChildren(...order.map(i=>{
+    const b = document.createElement('button'), image = new Image(), s = document.createElement('span');
+    image.src = images[i].colour;
+    image.alt = '';
+    b.title = label(i)+' · '+angle(i);
+    b.setAttribute('aria-label', b.title);
+    b.className = 'thumb';
+    b.dataset.index = i;
+    s.textContent = String(i<52?i+1:i-51).padStart(2,'0');
+    b.append(image,s);
+    b.onclick = ()=>seek(i);
+    return b;
+  }));
+  show();
+}
+function step(n) { seek(order[(order.indexOf(index)+n+order.length)%order.length]); }
+function loop() {
+  if (!playing) return;
+  const next = order[(order.indexOf(index)+1)%order.length];
+  const delay = filter!=='clip' ? 230 : Math.max(25,Math.min(1500,1000*(next>index ?
+    frames[next].time-frames[index].time : frames[53].time-frames[52].time)));
+  timer = setTimeout(()=>{ index = next; show(); loop(); }, delay);
+}
+for (const id of ['still','clip','flagged']) by(id).onclick = ()=>filterBy(id);
+by('play').onclick = ()=>{ if (playing) return stop(); playing=true; text('play','Pause'); loop(); };
+by('prev').onclick = ()=>step(-1);
+by('next').onclick = ()=>step(1);
+by('scrub').oninput = ()=>seek(order[by('scrub').value-1]);
+by('back').onchange = ()=>document.querySelector('main').dataset.back = by('back').value;
+by('zoom').onchange = by('focus').onchange = by('channel').onchange = show;
+by('full').onclick = e=>{
+  const r = e.target.getBoundingClientRect(), side = Math.min(r.width,r.height);
+  const x = size*(.5+(e.clientX-r.left-r.width/2)/side), y = size*(.5+(e.clientY-r.top-r.height/2)/side);
+  if (x<0 || x>=size || y<0 || y>=size) return;
+  point = { x, y };
+  reference = null;
+  by('focus').value = '';
+  show();
+};
+by('pin').onclick = ()=>{
+  const pass = by('channel').value;
+  reference = reference?null:{ index, pass:images[index][pass]?pass:'colour' };
+  show();
+};
+by('flag').onclick = ()=>{
+  stop();
+  if (notes.has(index)) notes.delete(index);
+  else notes.set(index,'');
+  if (filter==='flagged') filterBy(filter);
+  else show();
+};
+by('memo').oninput = ()=>notes.set(index,by('memo').value);
+by('memo').onfocus = stop;
+by('save').onclick = ()=>{
+  stop();
+  const rows = indices.filter(flagged).map(i=>({ frame:i+1, ...frames[i], note:notes.get(i) }));
+  const file = JSON.stringify({ id:report.id, name:title, issues:report.issues, rows },null,2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([file],{type:'application/json'}));
+  a.download = 'review-'+report.id.slice(0,10)+'.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+onresize = show;
+document.addEventListener('visibilitychange',()=>{ if (document.hidden) stop(); });
+document.addEventListener('keydown',e=>{
+  if (e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,textarea')) return;
+  if (e.key==='ArrowLeft'||e.key==='ArrowRight') step(e.key==='ArrowLeft'?-1:1);
+  else if (e.key===' '&&!e.target.closest('button')) by('play').click();
+  else if (e.key.toLowerCase()==='f') by('flag').click();
+  else return;
+  e.preventDefault();
+});
+filterBy('still');
+</script>
+</body>
+</html>
