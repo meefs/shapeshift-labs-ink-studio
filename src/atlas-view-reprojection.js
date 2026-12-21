@@ -40,6 +40,63 @@ const AtlasViewReprojection = (() => {
     return Math.min(.5,a/(a+b || 1));
   }
 
+  // Source coverage and resolved views compete for the same budget. The
+  // retained data never points back to an atlas or any of its images.
+  function lookup(entries,key) {
+    const handle=entries.get(key);
+    if (!handle) return;
+    const data=cache.get(handle);
+    cache.delete(handle);
+    cache.set(handle,data);
+    return data;
+  }
+  function retain(entries,key,data,size) {
+    size+=128;
+    if (size>cacheLimit) return;
+    while (bytes+size>cacheLimit && cache.size) {
+      const oldest=cache.keys().next().value;
+      cache.delete(oldest);
+      oldest.entries.delete(oldest.key);
+      bytes-=oldest.size;
+    }
+    const entry={key,entries,size};
+    entries.set(key,entry);
+    cache.set(entry,data);
+    bytes+=size;
+  }
+
+  // Record the occupied run of each row and conservative depth interval
+  // once per authored view and mip. Moving the camera changes the warp,
+  // not this coverage. Holes inside runs remain explicit in the depth map.
+  const footprints = new WeakMap();
+  function footprint(view,level,width,height,sample) {
+    let entries=footprints.get(view);
+    if (!entries) footprints.set(view,entries=new Map());
+    const known=lookup(entries,level);
+    if (known) return known;
+    const depths=new Float32Array(width*height).fill(Infinity), row=texel();
+    const runs=new Uint32Array(2*height);
+    let x0=width,y0=height,x1=0,y1=0,near=Infinity,far=-Infinity;
+    for (let y=0;y<height;y++) {
+      let left=width,right=0;
+      for (let x=0;x<width;x++) {
+        if (!sample(x,y,row)) continue;
+        const depth=Math.fround(row.depth);
+        if (!Number.isFinite(depth)) continue;
+        depths[y*width+x]=depth;
+        near=Math.min(near,depth); far=Math.max(far,depth);
+        left=Math.min(left,x); right=x+1;
+      }
+      if (right<=left) continue;
+      runs[2*y]=left; runs[2*y+1]=right;
+      x0=Math.min(x0,left); y0=Math.min(y0,y);
+      x1=Math.max(x1,right); y1=y+1;
+    }
+    const bounds={depths,runs,x0,y0,x1,y1,near,far};
+    retain(entries,level,bounds,depths.byteLength+runs.byteLength);
+    return bounds;
+  }
+
   function source(atlas, view, level) {
     const image = atlas.cutoutImage?.(view,level);
     const width = image?.width ?? view.rect.width, height = image?.height ?? view.rect.height;
@@ -47,11 +104,7 @@ const AtlasViewReprojection = (() => {
     const pivotX = view.pivot.x * width/view.rect.width, pivotY = view.pivot.y * height/view.rect.height;
     const sample = image ? (x,y,out)=>atlas.cutoutSample(view,image,(x+.5)*view.rect.width/width,
       (y+.5)*view.rect.height/height,channels,out) : (x,y,out)=>atlas.sample(view,x,y,channels,out);
-    const depths=new Float32Array(width*height).fill(Infinity), row=texel();
-    for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
-      if(sample(x,y,row)) depths[y*width+x]=row.depth;
-    }
-    return {view,width,height,pixelX,pixelY,pivotX,pivotY,sample,depths};
+    return {view,width,height,pixelX,pixelY,pivotX,pivotY,sample,...footprint(view,level,width,height,sample)};
   }
 
   function transform(source, axes) {
@@ -60,9 +113,13 @@ const AtlasViewReprojection = (() => {
     const sourceAxes = [basis.right,basis.up.map(v=>-v),basis.normal.map(v=>-v)];
     const targetAxes = [axes.right,axes.up.map(v=>-v),axes.normal.map(v=>-v)];
     const forward = targetAxes.map(axis=>sourceAxes.map(v=>dot(axis,v)));
-    return (x,y,d) => {
+    return (x,y,d,out=[]) => {
       const u=(x-pivotX)*pixelX, v=(y-pivotY)*pixelY;
-      return forward.map(row=>row[0]*u+row[1]*v+row[2]*d);
+      for (let i=0;i<3;i++) {
+        const row=forward[i];
+        out[i]=row[0]*u+row[1]*v+row[2]*d;
+      }
+      return out;
     };
   }
 
@@ -80,13 +137,7 @@ const AtlasViewReprojection = (() => {
   }
 
   function targetGrid(source, warp, focal, units) {
-    let x0=source.width,y0=source.height,x1=0,y1=0,near=Infinity,far=-Infinity;
-    for (let y=0; y<source.height; y++) for (let x=0; x<source.width; x++) {
-      const depth=source.depths[y*source.width+x];
-      if (!Number.isFinite(depth)) continue;
-      x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x+1); y1=Math.max(y1,y+1);
-      near=Math.min(near,depth); far=Math.max(far,depth);
-    }
+    const {x0,y0,x1,y1,near,far}=source;
     if (x0>=x1 || y0>=y1) return null;
     let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
     for (const x of [x0,x1]) for (const y of [y0,y1]) for (const depth of [near,far]) {
@@ -134,16 +185,26 @@ const AtlasViewReprojection = (() => {
       }
       return true;
     }
-    for(let y=0;y<source.height;y++) for(let x=0;x<source.width;x++) {
-      if(!source.sample(x,y,row)) continue;
-      const corners=[];
-      for(let i=0;i<4;i++) {
-        const sx=x+(i&1),sy=y+(i>>1);
-        const [u,v,d]=warp(sx,sy,cornerDepth(source,sx,sy,row.depth)), k=1+d*focal;
-        if(k<.25) return null;
-        corners.push([u/(units*k)-left,v/(units*k)-top,d/k,1/k]);
-      }
-      const [a,b,c,d]=corners;
+    // A continuous 2x2 patch projects its common corner just once. Two
+    // scanlines suffice. A depth discontinuity can map the same corner
+    // to two distinct points, so the exact filtered depth is part of the key.
+    const stride=Math.min(1024,source.width+1), edge=new Array(2*stride);
+    function project(x,y) {
+      const z=cornerDepth(source,x,y,row.depth);
+      const index=(y&1)*stride+x%stride;
+      const p=edge[index]??=[0,0,0,0,-1,-1,0];
+      if (p[4]===x && p[5]===y && p[6]===z) return p;
+      warp(x,y,z,p);
+      const k=1+p[2]*focal;
+      if (k<.25) return null;
+      p[0]=p[0]/(units*k)-left; p[1]=p[1]/(units*k)-top;
+      p[2]/=k; p[3]=1/k; p[4]=x; p[5]=y; p[6]=z;
+      return p;
+    }
+    for(let y=source.y0;y<source.y1;y++) for(let x=source.runs[2*y];x<source.runs[2*y+1];x++) {
+      if(!Number.isFinite(source.depths[y*source.width+x])||!source.sample(x,y,row)) continue;
+      const a=project(x,y), b=project(x+1,y), c=project(x,y+1), d=project(x+1,y+1);
+      if (!a||!b||!c||!d) return null;
       if(!triangle(a,b,c)||!triangle(b,d,c)) return null;
     }
     return values;
@@ -204,13 +265,8 @@ const AtlasViewReprojection = (() => {
     if (other && !indices.views.has(other)) indices.views.set(other,indices.next++);
     const key=[yaw,pitch,depthBin,level,otherLevel,other && indices.views.get(other)].join('/');
     const entries=indices.entries ??= new Map();
-    const handle=entries.get(key);
-    if (handle) {
-      const cached=cache.get(handle);
-      cache.delete(handle);
-      cache.set(handle,cached);
-      return cached;
-    }
+    const cached=lookup(entries,key);
+    if (cached) return cached;
     const a=source(atlas,primary,level), warp=transform(a,axes), focal=depthBin===Infinity?0:2**(-depthBin/64);
     const grid=targetGrid(a,warp,focal,Math.max(a.pixelX,a.pixelY));
     if (!grid) return null;
@@ -225,16 +281,7 @@ const AtlasViewReprojection = (() => {
       axes,image:{width,height,values},
       report:{yaw:yaw*angleStep,pitch:pitch*angleStep,weight,...stats,
         ...(alternate && {neighbor:{yaw:other.yaw,pitch:other.pitch}})}};
-    while (bytes+values.byteLength>cacheLimit && cache.size) {
-      const [oldest,previous]=cache.entries().next().value;
-      cache.delete(oldest);
-      oldest.entries.delete(oldest.key);
-      bytes-=previous.image.values.byteLength;
-    }
-    const entry={key,entries};
-    entries.set(key,entry);
-    cache.set(entry,result);
-    bytes+=values.byteLength;
+    retain(entries,key,result,values.byteLength);
     return result;
   }
 

@@ -108,6 +108,60 @@ test('a conflicting depth keeps the closest surface and its registered mip', () 
   assert(Math.abs(out.emission[1]-120/255)<.001);
 });
 
+test('camera changes reuse source occupancy, retain holes and refresh the projected surface', () => {
+  const renderer=require('../src/atlas-view-reprojection.js');
+  const atlas=Atlas.compile(scene(ink.load()).atlas.snapshot());
+  const views=[atlas.authoredView(0,0),atlas.authoredView(0,1)];
+  let probes=0,hits=0;
+  const probe={...atlas,sample(...args){
+    probes++;
+    if (!atlas.sample(...args)) return false;
+    hits++;return true;
+  }};
+  const resolve=(yaw,dist)=>renderer.resolve(probe,views[0],views,Atlas.basis(yaw,.07).normal,
+    {distance:dist,pixelsPerTexel:2,basis:Atlas.basis});
+  const first=resolve(-.07,4.1);
+  assert(first.report.filteredCutouts>0);
+  const initial=probes;
+  probes=hits=0;
+  const second=resolve(-.16,3.7);
+  assert.notEqual(first,second);
+  assert(second.report.filteredCutouts>0);
+  assert(hits>0&&hits<32*32*2);
+  assert.equal(probes,hits);
+  assert.equal(initial-probes,32*32*2);
+  probes=0;
+  assert.equal(resolve(-.07,4.1),first);
+  assert.equal(probes,0);
+});
+
+test('adjacent cells across a depth break retain separate projected corners', () => {
+  const renderer=require('../src/atlas-view-reprojection.js');
+  function render(side){
+    const basis=Atlas.basis(0,0);
+    const view={rect:{width:16,height:16},pivot:{x:8,y:8},unitsPerPixel:.1,basis};
+    const atlas={effect:()=>null,sample(_,x,y,channels,p){
+      const left=x<8;
+      if(side!==null&&left!==side)return false;
+      p.depth=left?-.65:.65;
+      p.alpha=1;p.color=[+left,0,+!left];p.hasNormal=p.hasEmission=false;
+      return true;
+    }};
+    const result=renderer.resolve(atlas,view,[],Atlas.basis(.38,.02).normal,{basis:Atlas.basis});
+    const {image:{values,width,height},view:{pivot}}=result;
+    const pixels=new Map();
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const i=4*(y*width+x);
+      if(values[i+3])pixels.set((x-pivot.x)+','+(y-pivot.y),[values[i],values[4*width*height+i+3]]);
+    }
+    return pixels;
+  }
+  const split=render(true);
+  for(const [key,value] of render(false))if(!split.has(key)||value[1]<split.get(key)[1])split.set(key,value);
+  assert(split.size>100);
+  assert.deepEqual(render(null),split);
+});
+
 test('nearest-view fallback is explicit when no registered depth was baked', () => {
   const source=scene(ink.load()).atlas.snapshot();
   delete source.images.depth;
