@@ -16,7 +16,7 @@ Members and callable signatures come from the public entry point. Guide links po
 | `node.bakeCurves` | function | `(world, { object, part, width = 96, height = 96, directions = 8, yaw = world?.cam?.yaw ?? 0, pitches = [world?.cam?.pitch ?? 0], pivot, padding = 3, time = 0, normals = false, ribbon = true, cutoutMipmaps } = {})` | [guide](../curve-bake.md#use-the-ribbon-as-native-geometry), [guide](../curve-splats.md#group-unresolved-strands-and-hand-off-to-cards), [guide](../curve-bake.md), [source](../../cli/curve-bake.js) |
 | `node.bakeSplatFit` | function | `(world,asset=world.look?.splatFit)` | [source](../../cli/splat-fit-asset.js) |
 | `node.buildModelingBenchmarkReview` | function | `(...args)` | [source](../../index.js) |
-| `node.bundle` | function | `({ format = 'script', profile = 'development' } = {})` | [guide](../../README.md#embedding-and-custom-scene-collections), [guide](../build-profiles.md#bake-and-render-in-the-browser), [guide](../build-profiles.md#play-baked-frames), [guide](../simulation-workers.md#browser-integration), [source](../../index.js) |
+| `node.bundle` | function | `({ format = 'script', profile = 'development' } = {})` | [guide](../../README.md#embedding-and-custom-scene-collections), [guide](../build-profiles.md), [guide](../build-profiles.md#bake-and-render-in-the-browser), [guide](../build-profiles.md#play-baked-frames), [guide](../realtime-rendering.md#small-browser-and-worker-bundles), [source](../../index.js) |
 | `node.captureLightGroups` | function | `(world, { groups, view = {} } = {})` | [source](../../cli/light-groups.js) |
 | `node.captureMeshTopologyVisibility` | function | `(world, object, view = {}, { participation = false, region } = {})` | [source](../../cli/mesh-topology-visibility.js) |
 | `node.capturePixelScan` | function | `(world, { at, target, w = 96, h = 64, fov = .72, time = 0, sdfAssist } = {})` | [guide](../pixel-scanner.md), [source](../../cli/pixel-scan.js) |
@@ -185,6 +185,7 @@ Members and callable signatures come from the public entry point. Guide links po
 | `node.renderBoundaryShot` | function | `({width:w,height:h,count,settings,draw,output,progress})` | [source](../../cli/pixel-boundary-shot.js) |
 | `node.renderGraphScene` | function | `(source, { camera, lights, channels = defaults, options = {}, renderGraphInputs, renderGraphCapture, take, time = take?.start ?? 0, kit, node } = {})` | [guide](../headless-authoring.md#3d-scenes-signed-fields-and-sprite-rigs), [source](../../cli/graph-render.js) |
 | `node.renderPathInk` | function | `(world,options={},traceSettings={})` | [source](../../cli/path-ink-render.js) |
+| `node.rendering` | alias | `Alias of KIT.rendering` |  |
 | `node.repackTilesetImage` | function | `(source, options, toolkit = require('..').load())` | [guide](../mesh-uv.md#repack-an-imported-atlas), [source](../../cli/tileset-repack.js) |
 | `node.repairColorVisionPalette` | function | `(frame, options = {})` | [guide](../palette-recipes.md#repair-palette-separation-for-color-vision-deficiencies), [source](../../cli/color-vision-repair.js) |
 | `node.replayStoryBundle` | function | `(file, options)` | [source](../../index.js) |

@@ -166,6 +166,7 @@ The package entry point exposes:
 | Export | Result / purpose |
 | --- | --- |
 | `load()` | `{ makeBuilder, makeSculpt, KIT, SCENES, PixelLook, VOX, ... }` ready for Node. |
+| `rendering` | [Real-time lighting, shadows, colour and frame passes](docs/realtime-rendering.md), also available as `KIT.rendering`. |
 | `files()` | Absolute source paths in dependency order. |
 | `demoFiles()` | Absolute demo source paths. |
 | `bundle()` | Toolkit source as one script string, without demo scenes. |
@@ -1104,6 +1105,8 @@ fs.writeFileSync('ink-studio.browser.js', studio.bundle());
 ```
 
 The bundle defines `makeBuilder`, `makeSculpt`, `KIT`, `PixelLook` and the other names in `studio.EXPORTS` in script scope. Pass that toolkit to the [browser renderer](#browser-renderer) or to your own rendering code. The host controls input and advances animation.
+
+For an existing game loop, use the [shared rendering tools](docs/realtime-rendering.md). The `rendering` and `lighting` profiles package the graphics tools and worker solver independently. Try [Light through a doorway](examples/room-light.html) after building the browser bundle.
 
 For direct JavaScript sculpting and live rendering, use the [compact browser bake profile](docs/build-profiles.md#bake-and-render-in-the-browser).
 

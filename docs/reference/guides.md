@@ -391,6 +391,7 @@ All checked-in guides, indexed by title and section headings.
 - [Move raster regions by ID](../raster-region-move.md)
 - [Relight a raster from an emission pass](../raster-relight.md)
 - [Live Gray–Scott brushing](../reaction-diffusion-brushing.md)
+- [Shared real-time rendering](../realtime-rendering.md)
 - [Recording-to-instrument fitting](../recording-instrument-fit.md)
 - [Recursive coordinate transforms](../recursive-coordinate-transforms.md)
 - [Recursive curves and unfolding](../recursive-curves.md)
