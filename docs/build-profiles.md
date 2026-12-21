@@ -15,6 +15,8 @@ byte counts. `npm pack` and installs from Git run the build during preparation.
 Install the packed tarball to deploy to a read-only runtime without running
 the build there.
 
+The package entry point also provides two [on-demand bundles](realtime-rendering.md#small-browser-and-worker-bundles) through `studio.bundle()`. Use the `rendering` profile for the graphics modules or `lighting` for just the transport solver in a worker. They are independent of the four default build files.
+
 ## Bake and render in the browser
 
 Choose the `bake` profile for scenes built with `makeBuilder` and

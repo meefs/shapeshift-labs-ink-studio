@@ -22,8 +22,17 @@ const bakeKit = new Set([
   'p59-sculptural-fields.js', 'p68-drawing.js', 'p69-material-masks.js', 'p73-blue-noise.js',
   'p76-faceted-surfaces.js', 'p80-voxel-surface.js', 'p81-turntable-shape.js', 'p95-weather-tracks.js'
 ]);
+const renderingDir = path.join(__dirname, 'src', 'rendering');
+const renderingFiles = [
+  'src/rendering/light-field.js', 'src/rendering/light-map.js', 'src/rendering/shadow-volume.js',
+  'src/rendering/contact-grid.js', 'src/rendering/edge-antialias.js', 'src/rendering/frame-pacing.js',
+  'src/rendering/paint.js', 'src/rendering/splats.js',
+  'src/rendering/spatial-grade.js', 'src/rendering/color-stages.js', 'src/rendering/volume-lighting.js',
+  'src/rendering/registry.js'
+];
 const files = () =>
   [
+    ...renderingFiles,
     'src/pixel-guides.js', 'src/pixel-palette.js', 'src/tileset-selection.js', 'src/pixel-paint-tools.js', 'src/pixel-selections.js', 'src/pixel-brushes.js', 'src/pixel-selection-transforms.js', 'src/pixel-canvas-transforms.js', 'src/pixel-layer-stack.js', 'src/pixel-directional-views.js', 'src/pixel-source-bindings.js', 'src/pixel-inspection.js', 'src/pixel-protection.js', 'src/pixel-craft.js', 'src/pixel-motion-checks.js', 'src/pixel-cleanup.js',
     'src/story-analysis.js', 'src/story-inventory.js', 'src/world-voice-budget.js', 'src/binaural-profile.js', 'src/contact-pulse.js', 'src/flow-map.js', 'src/pixel-lighting.js',
     'src/story-document.js', 'src/stippling.js', 'src/splat-footprints.js', 'src/curve-splat.js', 'src/surface-brush.js', 'src/brushwork.js', 'src/screen-print.js', 'src/engraving.js', 'src/render-grid.js', 'src/randomness.js', 'src/fft.js', 'src/math-fields.js', 'src/typography-truetype.js', 'src/typography.js', 'src/font-resources.js', 'src/frame-budget.js', 'src/target-inspection.js', 'src/drawing-primitives.js', 'src/palette-cycles.js', 'src/raster-schedule.js', 'src/texture-address.js', 'src/view-annotations.js', 'src/frame-composite.js', 'src/composite-video.js', 'src/frame-bank.js', 'src/motion-smear.js', 'src/ink-veil.js', 'src/textured-surface.js', 'src/palette-resampling.js', 'src/shadow-shell.js', 'src/sprite-surface.js', 'src/mesh-uv.js', 'src/material-uv.js', 'src/semantic-texture-mipmaps.js', 'src/scene-meshes.js', 'src/sprite-scanline-budget.js', 'src/render-outputs.js', 'src/camera-atlas.js', 'src/sprite-cels.js', 'src/sprite-fringe.js', 'src/sprite-transitions.js', 'src/sprite-cutout-mipmaps.js', 'src/atlas-view-reprojection.js', 'src/atlas-sprites.js', 'src/curve-ribbons.js', 'src/target-selectors.js', 'src/pixel-art-rules.js', 'src/protected-lod.js', 'src/sprite-reconstruction.js', 'src/camera-lens.js', 'src/camera-impulses.js', 'src/camera-staging.js', 'src/splat-provenance.js',
@@ -51,15 +60,27 @@ const playbackExports = 'mountSceneReplay, sampleReplayFrame, validateSceneRepla
 
 function bundle({ format = 'script', profile = 'development' } = {}) {
   if (!['script', 'module', 'commonjs'].includes(format)) throw Error('Ink bundle format must be script, module or commonjs');
+  // Both standalone profiles are dependency free. A worker can take just
+  // the light solver, without any of the graphics code or scene library.
+  if (profile === 'lighting' || profile === 'rendering') {
+    const worker = profile === 'lighting';
+    const name = worker ? 'InkLightField' : 'InkRendering';
+    const source = worker
+      ? read(path.join(renderingDir, 'light-field.js'))
+      : renderingFiles.map(file => read(path.join(__dirname, file))).join('\n');
+    if (format === 'module') return source + '\nexport { ' + name + ' };\n';
+    if (format === 'commonjs') return source + '\nmodule.exports = { ' + name + ' };\n';
+    return source;
+  }
   if (profile === 'playback') {
     const source = read(playbackSource);
     if (format === 'module') return source + '\nexport { ' + playbackExports + ' };\n';
     if (format === 'commonjs') return source + '\nmodule.exports = { ' + playbackExports + ' };\n';
     return 'const InkScenePlayer = (() => {\n' + source + '\nreturn { ' + playbackExports + ' };\n})();\n';
   }
-  if (profile !== 'development' && profile !== 'bake') throw Error('Ink bundle profile must be development, bake or playback');
+  if (profile !== 'development' && profile !== 'bake') throw Error('Ink bundle profile must be development, bake, lighting, rendering or playback');
   const inputs = files();
-  const sources = (profile === 'bake' ? inputs.filter(file => !['story-document.js', 'story-analysis.js', 'story-inventory.js'].includes(path.basename(file)) &&
+  const sources = (profile === 'bake' ? inputs.filter(file => path.dirname(file) !== renderingDir && !['story-document.js', 'story-analysis.js', 'story-inventory.js'].includes(path.basename(file)) &&
     (path.dirname(file) !== KIT_DIR || bakeKit.has(path.basename(file)))) : inputs)
     .map(read).join('\n');
   if (format === 'module') return sources + '\nexport { ' + EXPORTS + ' };\n';
@@ -94,6 +115,7 @@ module.exports = {
   EXPORTS,
   version: require('./package.json').version,
   bundle,
+  get rendering() { return module.exports.load().KIT.rendering; },
   nodeToolkitHash: () => createHash('sha256').update(fs.readFileSync(nodeBundlePath())).digest('hex'),
   // the seven built-in demo dioramas. They push onto an array called SCENES, which must already exist
   demos: () => demoFiles().map(read).join('\n'),

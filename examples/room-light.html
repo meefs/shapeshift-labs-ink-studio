@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Light through a doorway · Ink Studio</title>
+<style>
+  :root{font:16px/1.5 system-ui,sans-serif;color:#eee8db;background:#111619;--quiet:#aab3b5;--line:#384146;--gold:#dabc89}
+  *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 42% 30%,#1c252a 0,transparent 70%);min-height:100vh}
+  main{max-width:1240px;padding:clamp(20px,4vw,54px);margin:auto}
+  header,.row,.label,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  header{color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:17px}
+  .overline,.label>span:first-child,footer{font:600 11px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em}
+  .brand{display:flex;align-items:center;gap:12px}.brand svg{color:var(--gold);width:25px;height:25px}
+  h1{font:400 clamp(35px,5.3vw,66px)/1.05 Georgia,serif;letter-spacing:-.044em;margin:29px 0 13px}
+  p{margin:0;color:var(--quiet);text-wrap:pretty}
+  .workbench{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,22vw,302px);gap:clamp(22px,3.9vw,50px);align-items:center;margin:29px 0 24px}
+  .stage{position:relative;background:#090d10;box-shadow:0 10px 30px #07090b44;aspect-ratio:30/19;border:1px solid #414b4f;overflow:hidden;border-radius:6px}
+  canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+  button,input{font:inherit;cursor:pointer;color:inherit}
+  button{border:1px solid #40484c;background:#20272b;border-radius:7px}
+  button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:5px}
+  .handle{position:absolute;border-radius:50%;width:clamp(28px,3.4vw,44px);aspect-ratio:1;border:none;background:none;transform:translate(-50%,-50%);touch-action:none;cursor:grab;padding:0;display:grid;place-items:center}
+  .handle:active{cursor:grabbing}.handle:after,.switch i{content:"";border-radius:50%;box-shadow:0 0 13px var(--lamp);background:var(--lamp);width:11px;height:11px;flex-shrink:0}
+  .handle:after{width:45%;height:45%;background:#fff7d9;box-shadow:0 0 12px #fffefa,0 0 35px 5px var(--lamp)}
+  .handle:before{content:"";width:95%;height:95%;position:absolute;border:1px solid #fff8dfbf;border-radius:50%;transition:transform .16s}
+  .handle:hover:before,.handle:focus-visible:before{transform:scale(1.16)}
+  .handle.off:after,.switch[aria-pressed="false"] i{background:#20262c;box-shadow:none;border:1px solid var(--lamp)}
+  .handle.off:before{border:1px dashed var(--lamp)}
+  .amber{--lamp:#ffb35f}.blue{--lamp:#74caff}
+  .panel{display:grid;gap:19px}section+section{border-top:1px solid var(--line);padding-top:19px}
+  .label{color:#cbc7ba;margin-bottom:12px}.switch{display:flex;align-items:center;gap:13px;padding:11px 16px;width:100%;font-size:15px}
+  .switch[aria-pressed="true"]{background:#283136}.switch:hover,.reset:hover{border-color:#aab3b5}
+  .switch+.switch{margin-top:8px}.state{margin-left:auto;color:var(--quiet);font-size:13px}
+  .switch[aria-pressed="true"] .state{color:var(--lamp)}
+  .reset{padding:6px 14px;color:#cbd2d4;font-size:13px;background:transparent}
+  input[type=range]{width:100%;margin:5px 0;accent-color:#dfc391}
+  output{font:14px ui-monospace,monospace;letter-spacing:.02em;color:var(--gold)}
+  small{font-size:12px;color:var(--quiet)}.note{font-size:14px;color:#c3cbcb;line-height:1.6;min-height:4.8em}
+  footer{border-top:1px solid var(--line);padding-top:18px;color:#97a3a8;line-height:1.6;flex-wrap:wrap;letter-spacing:.07em}
+  footer b{color:#e2d8c3;font-weight:500}
+  @media(max-width:900px){.workbench{grid-template-columns:1fr}.panel{grid-template-columns:1fr 1fr;align-items:start}.panel section+section{border:none;padding:0}.panel section:last-child{grid-column:1/-1}.note{min-height:0}}
+  @media(max-width:560px){.panel{display:flex;flex-direction:column;align-items:stretch}.panel section:first-child{display:grid;grid-template-columns:1fr 1fr;gap:10px}.label{grid-column:1/-1;margin-bottom:5px}.switch+.switch{margin:0}.switch{padding:10px 11px;gap:8px}header .overline{letter-spacing:.075em;font-size:10px}.workbench{margin-top:21px}.brand{gap:7px}.brand svg{width:19px}.note{font-size:13px}footer{font-size:10px}h1{margin-top:24px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand overline"><svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2 25 17 14 26 3 17Z M14 2V13"/><circle cx="14" cy="16" r="3"/></svg> Ink Studio</div>
+  <span class="overline">Room lighting</span>
+</header>
+<h1>Light through a doorway</h1>
+<p>Drag the lights across the floor. Watch the pillars cast shadows and the colours mix through the doorway.</p>
+<div class="workbench">
+  <div class="stage">
+    <canvas aria-label="Top view of two rooms with a dividing wall, a doorway and stone pillars" width="1200" height="760"></canvas>
+    <button type="button" class="handle amber" aria-label="Move amber light with arrow keys" title="Drag or use the arrow keys"></button>
+    <button type="button" class="handle blue" aria-label="Move blue light with arrow keys" title="Drag or use the arrow keys"></button>
+  </div>
+  <div class="panel">
+    <section>
+      <div class="label"><span>Lights</span><button class="reset" type="button">Reset</button></div>
+      <button type="button" class="switch amber" aria-pressed="true"><i></i>Amber <span class="state">On</span></button>
+      <button type="button" class="switch blue" aria-pressed="true"><i></i>Blue <span class="state">On</span></button>
+    </section>
+    <section>
+      <label class="label" for="door"><span>Door opening</span><output for="door"></output></label>
+      <input id="door" type="range" min="0" max="4" value="2" step="0.125">
+      <div class="row"><small>Closed</small><small>4 m</small></div>
+    </section>
+    <section>
+      <p class="note" aria-live="polite"></p>
+    </section>
+  </div>
+</div>
+<footer><span>Floor plan &nbsp; <b>15 × 9.5 m</b></span><span>Sample spacing &nbsp; <b>12.5 cm</b></span><span>Light bakes &nbsp; <b id="bakes"></b></span></footer>
+</main>
+<script src="../dist/ink-studio.browser.js"></script>
+<script>
+(() => {
+  const {lightField,lightMap} = KIT.rendering;
+  const step=.125, width=15, height=9.5, unit=80;
+  const stage=document.querySelector('.stage');
+  const ctx=document.querySelector('canvas').getContext('2d',{alpha:false});
+  const door=document.querySelector('#door');
+  const handles=[...document.querySelectorAll('.handle')];
+  const switches=[...document.querySelectorAll('.switch')];
+  const lamps=[
+    {index:0,colour:[1,.405,.082],radius:.37,y:1,reach:7.25},
+    {index:1,colour:[.115,.435,1],radius:.37,y:1,reach:7.25}
+  ];
+  const enabled=[true,true], map=lightMap.create({step});
+  const plane=document.createElement('canvas'), light=plane.getContext('2d');
+  const pillars=[[2.75,2.5],[2.75,7],[5.75,1.75],[5.75,7.75],
+                 [9.25,1.75],[9.25,7.75],[12.25,2.5],[12.25,7]];
+  let opening, pending=false, changed=false, bakes=0, blockers;
+  const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
+  const capsule=(x,z,u,v,r)=>({x,z,u,v,r,base:0,top:3});
+
+  function layout() {
+    opening=Number(door.value);
+    const half=(height-opening)/2;
+    blockers=[
+      ...(opening ? [capsule(7.5,0,7.5,half-.28,.28),capsule(7.5,height-half+.28,7.5,height,.28)]
+                  : [capsule(7.5,0,7.5,height,.28)]),
+      ...pillars.map(([x,z])=>capsule(x,z,x,z,.4))
+    ];
+    // Pull lights clear of the wall when the door closes on them.
+    for (const lamp of lamps) {
+      if (Math.abs(lamp.x-7.5)<.7 && Math.abs(lamp.z-height/2)>opening/2-.5)
+        lamp.x=lamp.x<7.5?6.75:8.25;
+    }
+    document.querySelector('output').textContent=opening ? Number(opening.toFixed(3))+' m':'Closed';
+    update(true);
+  }
+
+  function draw() {
+    // Visualize the exact RGB samples, with a small ambient term. Alpha
+    // stores height, so display it as an opaque floor to show both lit and unlit cells.
+    if (plane.width!==map.width || plane.height!==map.height) {
+      plane.width=map.width;
+      plane.height=map.height;
+    }
+    const image=light.createImageData(map.width,map.height);
+    const rgb=map.pixels;
+    for(let i=0;i<rgb.length;i+=4) {
+      image.data[i]=26+rgb[i]*.91;
+      image.data[i+1]=34+rgb[i+1]*.88;
+      image.data[i+2]=45+rgb[i+2]*.84;
+      image.data[i+3]=255;
+    }
+    light.putImageData(image,0,0);
+    ctx.setTransform(unit,0,0,unit,0,0);
+    ctx.fillStyle='#1a222d';
+    ctx.fillRect(0,0,width,height);
+    ctx.drawImage(plane,map.x-step/2,map.z-step/2,map.width*step,map.height*step);
+
+    // Floor joints give a fixed scale and stay in place as lights move.
+    ctx.strokeStyle='#0c142233';
+    ctx.lineWidth=.019;
+    ctx.beginPath();
+    for(let x=.5;x<width;x++) {ctx.moveTo(x,0);ctx.lineTo(x,height)}
+    for(let z=.25;z<height;z++) {ctx.moveTo(0,z);ctx.lineTo(width,z)}
+    ctx.stroke();
+    ctx.strokeStyle='#ffe6bc35';
+    ctx.lineWidth=.018;
+    ctx.strokeRect(.40,.40,width-.8,height-.8);
+    ctx.strokeRect(.50,.50,width-1,height-1);
+    ctx.fillStyle='#10161b';
+    ctx.strokeStyle='#96a2a9';
+    ctx.lineWidth=.025;
+    for(const [x,z] of pillars) {
+      ctx.beginPath();
+      for(let i=0;i<8;i++) {
+        const a=(i+.5)*Math.PI/4;
+        ctx.lineTo(x+Math.cos(a)*.45,z+Math.sin(a)*.45);
+      }
+      ctx.closePath();
+      ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.arc(x,z,.29,0,2*Math.PI);ctx.stroke();
+    }
+    const end=(height-opening)/2;
+    ctx.fillStyle='#11181e';
+    for(const z of [0,height-end]) {
+      ctx.fillRect(7.22,z,.56,end);
+      ctx.strokeRect(7.22,z,.56,end);
+      ctx.beginPath();
+      for(let i=.72;i<end;i+=.72){
+        const y=z===0?i:height-i;
+        ctx.moveTo(7.22,y);ctx.lineTo(7.78,y);
+      }
+      ctx.stroke();
+    }
+    for(const l of lamps) {
+      const h=handles[l.index];
+      h.style.left=100*l.x/width+'%';
+      h.style.top=100*l.z/height+'%';
+      h.classList.toggle('off',!enabled[l.index]);
+    }
+  }
+
+  function update(rebake) {
+    changed ||= rebake;
+    if(pending)return;
+    pending=true;
+    requestAnimationFrame(()=>{
+      pending=false;
+      if(changed){
+        map.install(lightField.bake({step,sources:lamps,blockers}));
+        changed=false;
+        document.querySelector('#bakes').textContent=String(++bakes);
+      }
+      // Lamps have separate fields. A switch only changes the mix.
+      map.mix(index=>enabled[index]);
+      draw();
+      document.querySelector('.note').textContent=
+        !enabled.some(Boolean)?'Both lights are off. The floor shows the ambient colour.':
+        !opening?'The wall now blocks the light. Open the door to let it through.':
+        !enabled.every(Boolean)?'Move the remaining light near the doorway to see how far it reaches.':
+        'Turn a light off and on. Studio reuses its last bake. Moving a light or the door recalculates the shadows.';
+    });
+  }
+  function move(i,x,z){
+    x=clamp(x,.65,width-.65);
+    z=clamp(z,.65,height-.65);
+    for(const b of blockers){
+      const dz=z-clamp(z,b.z,b.v);
+      if(Math.hypot(x-b.x,dz)<b.r+.39)return;
+    }
+    const other=lamps[1-i];
+    if(Math.hypot(x-other.x,z-other.z)<.95)return;
+    Object.assign(lamps[i],{x,z});
+    update(true);
+  }
+  handles.forEach((h,i)=>{
+    h.onpointerdown=e=>h.setPointerCapture(e.pointerId);
+    h.onpointermove=e=>{
+      if(!h.hasPointerCapture(e.pointerId))return;
+      const r=stage.getBoundingClientRect();
+      move(i,(e.clientX-r.left)/r.width*width,(e.clientY-r.top)/r.height*height);
+    };
+    h.onkeydown=e=>{
+      const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if(!delta)return;
+      e.preventDefault();
+      const amount=e.shiftKey ? .5 : step;
+      move(i,lamps[i].x+amount*delta[0],lamps[i].z+amount*delta[1]);
+    };
+  });
+  function toggle(i,value){
+    enabled[i]=value;
+    switches[i].setAttribute('aria-pressed',String(value));
+    switches[i].querySelector('.state').textContent=value?'On':'Off';
+    update(false);
+  }
+  function reset(){
+    Object.assign(lamps[0],{x:4.625,z:4.125});
+    Object.assign(lamps[1],{x:10.375,z:5.375});
+    toggle(0,true);toggle(1,true);
+    door.value=2;
+    layout();
+  }
+  switches.forEach((s,i)=>s.onclick=()=>toggle(i,!enabled[i]));
+  document.querySelector('.reset').onclick=reset;
+  door.oninput=layout;
+  reset();
+})();
+</script>
+</body>
+</html>
