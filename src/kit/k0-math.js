@@ -155,20 +155,27 @@ KIT.lightCookies = LightCookies;
     turnOf: (A, R, iters) => {
       R = R ? R.slice() : M.id();
       for (let it = 0; it < (iters || 8); it++) {
-        const r0 = [R[0], R[3], R[6]],
-          r1 = [R[1], R[4], R[7]],
-          r2 = [R[2], R[5], R[8]],
-          a0 = [A[0], A[3], A[6]],
-          a1 = [A[1], A[4], A[7]],
-          a2 = [A[2], A[5], A[8]];
-        const c0 = V.cross(r0, a0),
-          c1 = V.cross(r1, a1),
-          c2 = V.cross(r2, a2),
-          den = Math.abs(V.dot(r0, a0) + V.dot(r1, a1) + V.dot(r2, a2)) + 1e-9,
-          om = [(c0[0] + c1[0] + c2[0]) / den, (c0[1] + c1[1] + c2[1]) / den, (c0[2] + c1[2] + c2[2]) / den],
-          w = V.len(om);
+        // Sum the three column dot and cross products directly. Each
+        // soft-body cluster visits this loop several times per physics step.
+        const d0 = R[0] * A[0] + R[3] * A[3] + R[6] * A[6],
+          d1 = R[1] * A[1] + R[4] * A[4] + R[7] * A[7],
+          d2 = R[2] * A[2] + R[5] * A[5] + R[8] * A[8],
+          den = Math.abs(d0 + d1 + d2) + 1e-9,
+          x = (R[3] * A[6] - R[6] * A[3] + (R[4] * A[7] - R[7] * A[4]) + (R[5] * A[8] - R[8] * A[5])) / den,
+          y = (R[6] * A[0] - R[0] * A[6] + (R[7] * A[1] - R[1] * A[7]) + (R[8] * A[2] - R[2] * A[8])) / den,
+          z = (R[0] * A[3] - R[3] * A[0] + (R[1] * A[4] - R[4] * A[1]) + (R[2] * A[5] - R[5] * A[2])) / den,
+          w = Math.hypot(x, y, z);
         if (w < 1e-9) break;
-        R = M.mul(M.rot(V.mul(om, 1 / w), w), R);
+        const k = 1 / w, turn = M.rot([x * k, y * k, z * k], w);
+        // The working copy is private. Rotate one column at a time so
+        // the next iteration can reuse it without rounding to Float32.
+        if (!Array.isArray(R)) R = Array.from(R);
+        for (let j = 0; j < 3; j++) {
+          const a = R[j], b = R[j + 3], c = R[j + 6];
+          R[j] = turn[0] * a + turn[1] * b + turn[2] * c;
+          R[j + 3] = turn[3] * a + turn[4] * b + turn[5] * c;
+          R[j + 6] = turn[6] * a + turn[7] * b + turn[8] * c;
+        }
       }
       return R;
     }
