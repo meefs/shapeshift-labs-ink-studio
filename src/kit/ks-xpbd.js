@@ -11,7 +11,7 @@
      .tie(i, target, comp) pulls a point toward target() (a function giving where it should be): hair keeping its shape, a sail held
      .pin(i, at)           holds a point at at() exactly (a hem nailed to a pole, a root in the skin)
      .face(a, b, c, k)     a triangle the wind pushes on (k how much): what makes a flag fly
-     .step(dt, t)
+     .step(dt, t, substeps) optionally override the number of substeps for just this interval
    K.xpbd.gust(base, o)    a wind that comes and goes: base [vx, vy, vz], o: { gust (0.6: how much stronger it gets), turn (0.35:
                            how much it swings), freq (0.35 gusts a second), scale (0.4: how far across a gust is felt) }
 
@@ -81,7 +81,7 @@
         faces = [],
         grav = o.gravity || [0, -9.8, 0],
         damp = o.damp === undefined ? 0.6 : o.damp,
-        subs = o.substeps || 6,
+        defaultSteps = o.substeps || 6,
         fric = o.friction === undefined ? 0.4 : o.friction,
         thick = o.thick === undefined ? 0.02 : o.thick;
       const grow = () => {
@@ -264,19 +264,19 @@
         face(a, b, c, k, guards) {
           faces.push([a, b, c, k === undefined ? 1 : k, guards]);
         },
-        step(dt, t) {
+        step(dt, t, subs = defaultSteps) {
           if (dt <= 0) return;
+          if (!Number.isSafeInteger(subs) || subs < 1) throw new RangeError('XPBD substeps must be a positive integer');
           if(!o.fixedStep)dt = Math.min(dt, 1 / 30);
           const h = dt / subs,
-            h2 = h * h;
+            h2 = h * h, dk = Math.exp(-damp * h);
           // which points are near enough the field to need it this frame (the field is the dear part)
           if (o.sdf && ++nearAge > 6) {
             nearAge = 0;
             near = [];
             for (let i = 0; i < n; i++) if (W[i] > 0 && o.sdf(X[i * 3], X[i * 3 + 1], X[i * 3 + 2]) < 0.6) near.push(i);
           }
-          for (const [i, at] of pins) {
-            if(o.substepPins)continue;
+          if (!o.substepPins) for (const [i, at] of pins) {
             const q = at(t);
             V[i * 3] = V[i * 3 + 1] = V[i * 3 + 2] = 0;
             P[i * 3] = X[i * 3];
@@ -303,30 +303,29 @@
                 const a = f[0] * 3,
                   b = f[1] * 3,
                   c = f[2] * 3,
-                  e1 = [X[b] - X[a], X[b + 1] - X[a + 1], X[b + 2] - X[a + 2]],
-                  e2 = [X[c] - X[a], X[c + 1] - X[a + 1], X[c + 2] - X[a + 2]],
-                  cr = cross(e1, e2),
-                  area2 = Math.hypot(cr[0], cr[1], cr[2]) || 1e-9,
-                  nn = [cr[0] / area2, cr[1] / area2, cr[2] / area2],
+                  // Keep the normal and air velocity local to this face.
+                  ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2],
+                  vx = X[c] - X[a], vy = X[c + 1] - X[a + 1], vz = X[c + 2] - X[a + 2],
+                  cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx,
+                  area2 = Math.hypot(cx, cy, cz) || 1e-9,
+                  nx = cx / area2, ny = cy / area2, nz = cz / area2,
                   mx = (X[a] + X[b] + X[c]) / 3,
                   my = (X[a + 1] + X[b + 1] + X[c + 1]) / 3,
                   mz = (X[a + 2] + X[b + 2] + X[c + 2]) / 3,
                   wv = sim.wind(mx, my, mz, ts),
-                  rv = [
-                    wv[0] - (V[a] + V[b] + V[c]) / 3,
-                    wv[1] - (V[a + 1] + V[b + 1] + V[c + 1]) / 3,
-                    wv[2] - (V[a + 2] + V[b + 2] + V[c + 2]) / 3
-                  ],
-                  pn = rv[0] * nn[0] + rv[1] * nn[1] + rv[2] * nn[2],
-                  sp = Math.hypot(rv[0], rv[1], rv[2]),
+                  rx = wv[0] - (V[a] + V[b] + V[c]) / 3,
+                  ry = wv[1] - (V[a + 1] + V[b + 1] + V[c + 1]) / 3,
+                  rz = wv[2] - (V[a + 2] + V[b + 2] + V[c + 2]) / 3,
+                  pn = rx * nx + ry * ny + rz * nz,
+                  sp = Math.hypot(rx, ry, rz),
                   // air pressing on a face: hard along the way it faces, a little along it (what streams a flag out); in newtons,
                   // shared by its three corners. 0.5 rho |v| area (cn (v.n) n + ct (v - (v.n) n))
                   q0 = (0.5 * 1.2 * sp * area2 * 0.5 * f[3] * h) / 3,
-                  fx = (1.4 * pn * nn[0] + 0.12 * (rv[0] - pn * nn[0])) * q0,
-                  fy = (1.4 * pn * nn[1] + 0.12 * (rv[1] - pn * nn[1])) * q0,
-                  fz = (1.4 * pn * nn[2] + 0.12 * (rv[2] - pn * nn[2])) * q0;
-                for (const q of [a, b, c]) {
-                  const w = W[q / 3];
+                  fx = (1.4 * pn * nx + 0.12 * (rx - pn * nx)) * q0,
+                  fy = (1.4 * pn * ny + 0.12 * (ry - pn * ny)) * q0,
+                  fz = (1.4 * pn * nz + 0.12 * (rz - pn * nz)) * q0;
+                for (let j = 0; j < 3; j++) {
+                  const q = f[j] * 3, w = W[f[j]];
                   if (!w) continue;
                   V[q] += fx * w;
                   V[q + 1] += fy * w;
@@ -334,7 +333,6 @@
                 }
               }
             }
-            const dk = Math.exp(-damp * h);
             for (let i = 0; i < n; i++) {
               if (!W[i]) continue;
               const k = i * 3;

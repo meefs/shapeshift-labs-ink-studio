@@ -1000,7 +1000,8 @@
       for (const a of [0, 4, 8]) Aqq[a] += 1e-4 + 1e-3 * tr;
       return { node: n, mem, ms, cq, inv: M.inv(Aqq), solid, R: M.id() };
     });
-    // one more cluster of everything, so the whole body holds together as well as each part of it
+    // The covariance is consumed before moving on to the next cluster.
+    const Apq = new Float64Array(9);
     let acc = 0;
     const vmax = o.vmax || 9;
     const sys = {
@@ -1048,11 +1049,15 @@
             cx /= c.ms;
             cy /= c.ms;
             cz /= c.ms;
-            const Apq = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+            Apq.fill(0);
             for (const m of c.mem) {
-              const p = [m.x[0] - cx, m.x[1] - cy, m.x[2] - cz],
-                r = V.sub(m.q, c.cq);
-              for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) Apq[a * 3 + b] += m.m * p[a] * r[b];
+              const x = m.m * (m.x[0] - cx), y = m.m * (m.x[1] - cy), z = m.m * (m.x[2] - cz);
+              for (let b = 0; b < 3; b++) {
+                const r = m.q[b] - c.cq[b];
+                Apq[b] += x * r;
+                Apq[3 + b] += y * r;
+                Apq[6 + b] += z * r;
+              }
             }
             const R = (c.R = c.mem.length > 1 ? M.turnOf(Apq, c.R, 4) : c.R);
             let T = R;
@@ -1066,10 +1071,10 @@
             }
             c.node.A = T;
             for (const m of c.mem) {
-              const g = M.app(T, V.sub(m.q, c.cq));
-              m.goal[0] += g[0] + cx;
-              m.goal[1] += g[1] + cy;
-              m.goal[2] += g[2] + cz;
+              const x = m.q[0] - c.cq[0], y = m.q[1] - c.cq[1], z = m.q[2] - c.cq[2];
+              m.goal[0] += T[0] * x + T[1] * y + T[2] * z + cx;
+              m.goal[1] += T[3] * x + T[4] * y + T[5] * z + cy;
+              m.goal[2] += T[6] * x + T[7] * y + T[8] * z + cz;
               m.gw++;
             }
           }
